@@ -81,7 +81,7 @@ export async function deleteFileFromCloudflareR2(fileUrlOrKey) {
 export const firebaseConfig = {
     apiKey: "AIzaSyBmYQjQiHBH6pLqKNpjc3gNUsrF0fdYJsU",
     authDomain: "lkbeats-handbook.firebaseapp.com",
-    databaseURL: "https://lkbeats-handbook-default-rtdb.firebaseio.com?auth=BeatstarTest",
+    databaseURL: "https://lkbeats-handbook-default-rtdb.firebaseio.com",
     projectId: "lkbeats-handbook",
     storageBucket: "lkbeats-handbook.firebasestorage.app",
     messagingSenderId: "638032680948",
@@ -90,3 +90,16 @@ export const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 export const db = getDatabase(app);
+export const auth = getAuth(app);
+
+export async function loginAdminWithFirebase(email, password) {
+    return await signInWithEmailAndPassword(auth, email, password);
+}
+
+export async function logoutAdminFromFirebase() {
+    return await signOut(auth);
+}
+
+export function subscribeToAuthState(callback) {
+    return onAuthStateChanged(auth, callback);
+}

@@ -1,6 +1,13 @@
 import { ref, set, onValue, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { translations } from "./i18n.js";
-import { db, uploadFileToCloudflareR2, deleteFileFromCloudflareR2 } from "./services.js";
+import { 
+    db, 
+    uploadFileToCloudflareR2, 
+    deleteFileFromCloudflareR2,
+    loginAdminWithFirebase,
+    logoutAdminFromFirebase,
+    subscribeToAuthState
+} from "./services.js";
 import { 
     stopGlobalAudioPreview, 
     toggleAudioPreviewEngine, 
@@ -801,7 +808,7 @@ function resetBoogieAuthModal() {
         errorMsgEl.style.display = 'none';
         errorMsgEl.innerText = '';
     }
-    ['boogieCred1', 'boogieCred2', 'boogieCred3'].forEach(id => {
+    ['boogieCredEmail', 'boogieCredPass'].forEach(id => {
         const input = document.getElementById(id);
         if (input) input.value = '';
     });
@@ -1261,28 +1268,39 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    document.getElementById('btn-confirm-exit-creator')?.addEventListener('click', () => {
-        isCreatorMode = false;
-        btnBoogieTrigger?.classList.remove('glow-green');
-        document.getElementById('boogie-exit-modal')?.classList.add('hidden');
+    // Detecta automáticamente si tu sesión de administrador está activa
+    subscribeToAuthState((user) => {
+        isCreatorMode = !!user;
+        if (isCreatorMode) {
+            btnBoogieTrigger?.classList.add('glow-green');
+        } else {
+            btnBoogieTrigger?.classList.remove('glow-green');
+        }
         applyRoleUIVisibility();
     });
 
-    document.getElementById('boogie-auth-form')?.addEventListener('submit', (e) => {
+    document.getElementById('btn-confirm-exit-creator')?.addEventListener('click', async () => {
+        await logoutAdminFromFirebase();
+        document.getElementById('boogie-exit-modal')?.classList.add('hidden');
+    });
+
+    document.getElementById('boogie-auth-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const inputVal = document.getElementById('boogieCred1').value;
+        const emailVal = document.getElementById('boogieCredEmail').value.trim();
+        const passVal = document.getElementById('boogieCredPass').value;
         const errorMsgEl = document.getElementById('boogie-auth-error-msg');
 
-        if (inputVal === "BeatstarTest") {
-            isCreatorMode = true;
-            btnBoogieTrigger?.classList.add('glow-green');
-            applyRoleUIVisibility();
+        try {
+            showLoadingOverlay();
+            await loginAdminWithFirebase(emailVal, passVal);
             resetBoogieAuthModal();
-        } else {
+        } catch (err) {
             if (errorMsgEl) {
                 errorMsgEl.innerText = translations[currentLanguage].invalidCredentials || "Credenciales incorrectas";
                 errorMsgEl.style.display = 'block';
             }
+        } finally {
+            hideLoadingOverlay();
         }
     });
 
