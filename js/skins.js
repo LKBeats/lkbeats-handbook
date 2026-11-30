@@ -590,7 +590,9 @@ function normalizeText(str) {
                             }
 
                             await remove(ref(db, 'cosmetics/' + cos.id));
-                            await set(ref(db, 'last_update_date'), new Date().toISOString().split('T')[0]);
+                            const now = new Date();
+                            const localDateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                            await set(ref(db, 'last_update_date'), localDateStr);
                             await checkAndDeleteNotifOnRecordDelete('skin', cos.name);
 
                             resetCosmeticFormState();
@@ -790,7 +792,9 @@ function normalizeText(str) {
 
             if (db) {
                 await set(ref(db, 'cosmetics/' + id), data);
-                await set(ref(db, 'last_update_date'), new Date().toISOString().split('T')[0]); 
+                const now = new Date();
+                const localDateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                await set(ref(db, 'last_update_date'), localDateStr); 
 
                 // Eliminar notificación de tipo ZIP si se eliminó el archivo .zip de la skin
                 if (isZipDeleted) {

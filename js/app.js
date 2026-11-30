@@ -472,6 +472,14 @@ function closeAllActiveModalsAndMenus() {
 
 // Interceptar el botón "Atrás" del navegador y gestos de móvil
 window.addEventListener('popstate', (event) => {
+
+    // 0. Si hay un video preview expandido, cerrarlo primero
+    const expandedWrapper = document.querySelector('.custom-native-video-wrapper.is-fullscreen-preview');
+    if (expandedWrapper && typeof expandedWrapper._closePreview === 'function') {
+        expandedWrapper._closePreview();
+        return;
+    }
+
     // 1. Si hay algún modal o desplegable abierto, cerrarlo primero
     const closedAnyModal = closeAllActiveModalsAndMenus();
     if (closedAnyModal) {
@@ -606,54 +614,106 @@ function setupNativeVideoBehavior(vidWrapper) {
 
     if (!videoEl) return;
 
+    const isElementFullscreen = () => {
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        return fsEl === vidWrapper || fsEl === videoEl;
+    };
+
+    const resetPreviewToThumbnail = () => {
+        videoEl.pause();
+        videoEl.currentTime = 0;
+        videoEl.controls = false;
+        videoEl.classList.add('pointer-events-none');
+        videoEl.classList.remove('object-contain');
+        videoEl.classList.add('object-cover');
+        vidWrapper.classList.remove('is-fullscreen-preview');
+        document.documentElement.classList.remove('fullscreen-active');
+        if (iconEl) iconEl.className = 'fa-solid fa-play text-white text-xl drop-shadow-lg video-play-icon';
+        controlsOverlay?.classList.remove('hidden', 'opacity-0');
+        loaderEl?.classList.add('hidden');
+        if (activeVideoElement === videoEl) activeVideoElement = null;
+    };
+
     videoEl.addEventListener('waiting', () => loaderEl?.classList.remove('hidden'));
     videoEl.addEventListener('canplaythrough', () => loaderEl?.classList.add('hidden'));
     videoEl.addEventListener('playing', () => {
         loaderEl?.classList.add('hidden');
         controlsOverlay?.classList.add('hidden');
     });
-    videoEl.addEventListener('pause', () => {
-        if (iconEl) iconEl.className = 'fa-solid fa-play text-white text-xl drop-shadow-lg video-play-icon';
-        controlsOverlay?.classList.remove('hidden');
-    });
-    videoEl.addEventListener('ended', () => {
-        videoEl.currentTime = 0;
-        if (iconEl) iconEl.className = 'fa-solid fa-play text-white text-xl drop-shadow-lg video-play-icon';
-        controlsOverlay?.classList.remove('hidden');
-    });
 
-    vidWrapper.addEventListener('click', () => {
-        if (videoEl.paused) {
-            stopGlobalAudioPreview();
-
-            document.querySelectorAll('video').forEach(otherVid => {
-                if (otherVid !== videoEl) {
-                    otherVid.pause();
-                    otherVid.currentTime = 0;
-                }
-            });
-
-            document.querySelectorAll('.custom-native-video-wrapper').forEach(wrapper => {
-                if (wrapper !== vidWrapper) {
-                    const otherIcon = wrapper.querySelector('.video-play-icon');
-                    const otherControls = wrapper.querySelector('.video-controls-overlay');
-                    const otherLoader = wrapper.querySelector('.video-loading-overlay');
-
-                    if (otherIcon) otherIcon.className = 'fa-solid fa-play text-white text-xl drop-shadow-lg video-play-icon';
-                    if (otherControls) otherControls.classList.remove('opacity-0', 'hidden');
-                    if (otherLoader) otherLoader.classList.add('hidden');
-                }
-            });
-
-            activeVideoElement = videoEl;
-            if (loaderEl && videoEl.readyState < 4) loaderEl.classList.remove('hidden');
-            videoEl.play().then(() => controlsOverlay?.classList.add('hidden')).catch(err => loaderEl?.classList.add('hidden'));
-        } else {
-            videoEl.pause();
-            videoEl.currentTime = 0;
-            if (iconEl) iconEl.className = 'fa-solid fa-play text-white text-xl drop-shadow-lg video-play-icon';
-            controlsOverlay?.classList.remove('hidden');
+    const handleFullscreenExit = () => {
+        if (!isElementFullscreen()) {
+            resetPreviewToThumbnail();
         }
+    };
+
+    vidWrapper.addEventListener('fullscreenchange', handleFullscreenExit);
+    vidWrapper.addEventListener('webkitfullscreenchange', handleFullscreenExit);
+    videoEl.addEventListener('fullscreenchange', handleFullscreenExit);
+    videoEl.addEventListener('webkitfullscreenchange', handleFullscreenExit);
+
+    videoEl.addEventListener('webkitendfullscreen', () => {
+        resetPreviewToThumbnail();
+    });
+
+    videoEl.addEventListener('ended', () => {
+        if (!isElementFullscreen()) {
+            resetPreviewToThumbnail();
+        }
+    });
+
+    vidWrapper.addEventListener('click', (e) => {
+        if (isElementFullscreen()) return;
+
+        e.stopPropagation();
+        stopGlobalAudioPreview();
+
+        document.querySelectorAll('video').forEach(otherVid => {
+            if (otherVid !== videoEl) {
+                otherVid.pause();
+                otherVid.currentTime = 0;
+                otherVid.controls = false;
+                otherVid.classList.add('pointer-events-none');
+                otherVid.classList.remove('object-contain');
+                otherVid.classList.add('object-cover');
+            }
+        });
+
+        document.querySelectorAll('.custom-native-video-wrapper').forEach(wrapper => {
+            if (wrapper !== vidWrapper) {
+                wrapper.classList.remove('is-fullscreen-preview');
+                const otherIcon = wrapper.querySelector('.video-play-icon');
+                const otherControls = wrapper.querySelector('.video-controls-overlay');
+                const otherLoader = wrapper.querySelector('.video-loading-overlay');
+
+                if (otherIcon) otherIcon.className = 'fa-solid fa-play text-white text-xl drop-shadow-lg video-play-icon';
+                if (otherControls) otherControls.classList.remove('opacity-0', 'hidden');
+                if (otherLoader) otherLoader.classList.add('hidden');
+            }
+        });
+
+        activeVideoElement = videoEl;
+        videoEl.controls = true;
+        videoEl.classList.remove('pointer-events-none', 'object-cover');
+        videoEl.classList.add('object-contain');
+        vidWrapper.classList.add('is-fullscreen-preview');
+        document.documentElement.classList.add('fullscreen-active');
+
+        if (loaderEl && videoEl.readyState < 4) loaderEl.classList.remove('hidden');
+
+        videoEl.play().then(() => {
+            controlsOverlay?.classList.add('hidden');
+
+            if (vidWrapper.requestFullscreen) {
+                vidWrapper.requestFullscreen().catch(() => {});
+            } else if (vidWrapper.webkitRequestFullscreen) {
+                vidWrapper.webkitRequestFullscreen();
+            } else if (videoEl.webkitEnterFullscreen) {
+                videoEl.webkitEnterFullscreen();
+            }
+        }).catch(() => {
+            resetPreviewToThumbnail();
+        });
     });
 }
 

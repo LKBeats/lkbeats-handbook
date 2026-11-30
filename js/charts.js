@@ -939,7 +939,9 @@ function normalizeText(str) {
                             await remove(ref(db, 'levels/' + lvl.id));
 
                             // 4. ACTUALIZAR FECHA DE ÚLTIMA ACTUALIZACIÓN AUTOMÁTICAMENTE
-                            await set(ref(db, 'last_update_date'), new Date().toISOString().split('T')[0]);
+                            const now = new Date();
+                            const localDateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                            await set(ref(db, 'last_update_date'), localDateStr);
 
                             // 5. Eliminar notificación si el chart borrado contaba con una activa
                             await checkAndDeleteNotifOnRecordDelete('chart', lvl.song);
@@ -1124,6 +1126,11 @@ function normalizeText(str) {
             };
 
             await set(ref(db, 'levels/' + id), payload);
+
+            // ACTUALIZAR FECHA DE ÚLTIMA ACTUALIZACIÓN AUTOMÁTICAMENTE
+            const now = new Date();
+            const localDateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            await set(ref(db, 'last_update_date'), localDateStr);
 
             // Registro automático de notificación
             const isNewRecord = !editingId;
