@@ -10,9 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
-    <script src="https://sdk.amazonaws.com/js/aws-sdk-2.1500.0.min.js"></script>
-
+    
     <script>
         window.tailwind.config = {
             theme: {
@@ -150,11 +148,11 @@ More content coming soon">
 
             <form id="boogie-auth-form" class="w-full space-y-4 text-left" autocomplete="off" novalidate>
                 <div>
-                    <label class="block text-[11px] font-black text-zinc-400 uppercase tracking-wider mb-1">Correo electrónico</label>
+                    <label class="block text-[11px] font-black text-zinc-400 uppercase tracking-wider mb-1" data-i18n="labelEmail">Correo electrónico</label>
                     <input type="email" id="boogieCredEmail" required autocomplete="username" class="w-full bg-[#05020a] border border-fuchsia-950 p-2.5 rounded-xl text-zinc-100 text-xs focus:outline-none focus:border-fuchsia-500">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-black text-zinc-400 uppercase tracking-wider mb-1">Contraseña</label>
+                    <label class="block text-[11px] font-black text-zinc-400 uppercase tracking-wider mb-1" data-i18n="labelPassword">Contraseña</label>
                     <div class="relative flex items-center">
                         <input type="password" id="boogieCredPass" required autocomplete="current-password" class="w-full bg-[#05020a] border border-fuchsia-950 p-2.5 pr-10 rounded-xl text-zinc-100 text-xs focus:outline-none focus:border-fuchsia-500">
                         <button type="button" onclick="toggleBoogiePassword('boogieCredPass', this)" class="absolute right-3 text-zinc-500 hover:text-white p-1">
