@@ -1,3 +1,4 @@
+import { escapeHTML, sanitizeUrl } from "./security-utils.js";
 import { ref, set, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { db, uploadFileToCloudflareR2, deleteFileFromCloudflareR2 } from "./services.js";
 import { translations } from "./i18n.js";
@@ -117,10 +118,11 @@ function normalizeText(str) {
         editingCosBrandUrlsList.forEach((url, index) => {
             const item = document.createElement('div');
             item.className = "flex items-center justify-between gap-2 bg-[#05020a] p-1.5 rounded border border-zinc-800";
+            const safePreviewSrc = url.startsWith('data:image/') ? escapeHTML(url) : sanitizeUrl(url);
             item.innerHTML = `
                 <div class="flex items-center gap-2 truncate">
-                    <img src="${url}" class="w-10 h-8 object-contain bg-black/60 border border-zinc-900 rounded shrink-0">
-                    <span class="text-[10px] text-zinc-500 truncate font-mono">${url}</span>
+                    <img src="${safePreviewSrc}" class="w-10 h-8 object-contain bg-black/60 border border-zinc-900 rounded shrink-0">
+                    <span class="text-[10px] text-zinc-500 truncate font-mono">${escapeHTML(url)}</span>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
                     <button type="button" class="btn-move-brand-up w-5 h-5 bg-zinc-900 hover:bg-zinc-800 rounded text-zinc-400 flex items-center justify-center text-[10px]"><i class="fa-solid fa-arrow-up"></i></button>
@@ -325,16 +327,17 @@ function normalizeText(str) {
         if (!raw) return '';
         return raw.split(' / ').map(g => {
             const trimmed = g.trim();
+            const safeTrimmed = escapeHTML(trimmed);
             const matched = skinUniversalGenreList.find(item => item.label.toLowerCase() === trimmed.toLowerCase());
             const color = matched ? matched.color : '#f97316';
             const assetSrc = staticVisualAssets.genre[trimmed] || (matched ? matched.file : 'Pop.png');
             
-            const graphicElement = `<span class="dynamic-color-mask w-3.5 h-3.5 shrink-0" style="color: ${color}; -webkit-mask-image: url('${assetSrc}'); mask-image: url('${assetSrc}');"></span>`;
+            const graphicElement = `<span class="dynamic-color-mask w-3.5 h-3.5 shrink-0" style="color: ${color}; -webkit-mask-image: url('${sanitizeUrl(assetSrc)}'); mask-image: url('${sanitizeUrl(assetSrc)}');"></span>`;
 
             return `
                 <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10px] font-black" style="color:${color}; border-color:${color}40; background:${color}10">
                     ${graphicElement}
-                    <span class="inline truncate">${trimmed}</span>
+                    <span class="inline truncate">${safeTrimmed}</span>
                 </div>
             `;
         }).join(' ');
@@ -430,13 +433,14 @@ function normalizeText(str) {
             const tr = document.createElement('tr');
             tr.className = "hover:bg-fuchsia-950/20 transition border-b-2 border-fuchsia-900/50 shadow-sm";
             
-            let pMarkup = renderVideoPlayerMarkup(cos.video, true);
+            let pMarkup = renderVideoPlayerMarkup(sanitizeUrl(cos.video), true);
             
             let inspMarkup = '';
             if (cos.insp) {
                 const urls = cos.insp.split(/[\s,]+/).filter(url => url.trim() !== "");
                 let imagesHtml = urls.map((url) => {
-                    const cleanUrl = url.trim();
+                    const cleanUrl = sanitizeUrl(url.trim());
+                    if (!cleanUrl) return '';
                     return `
                     <div class="flex flex-col items-center gap-1 bg-[#05020a]/60 border border-zinc-800/40 rounded-lg p-1 shrink-0">
                         <div class="relative group h-20 w-32 sm:h-24 sm:w-36 flex items-center justify-center">
@@ -457,8 +461,8 @@ function normalizeText(str) {
                 if (cos.skinDirectUrl) {
                     linksLayout += `<button class="btn-direct-skin-download bg-gradient-to-r from-fuchsia-500 to-pink-500 text-black px-2 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-black uppercase flex items-center justify-center gap-1 sm:gap-1.5 shadow"><i class="fa-solid fa-circle-down"></i>${translations[lang].downloadDirectBtn}</button>`;
                 }
-                if (cos.dl1) linksLayout += `<a href="${cos.dl1}" target="_blank" class="bg-zinc-900 px-2 sm:px-4 py-1 sm:py-2 text-center rounded-lg sm:rounded-xl text-[9px] sm:text-xs font-black border border-zinc-800 flex items-center justify-center gap-1 sm:gap-1.5 hover:border-fuchsia-500/40 transition"><img src="Discord_Logo.png" class="w-3 sm:w-3.5 h-3 sm:h-3.5 force-white-icon">Discord</a>`;
-                if (cos.dl2) linksLayout += `<a href="${cos.dl2}" target="_blank" class="bg-zinc-900 px-2 sm:px-4 py-1 sm:py-2 text-center rounded-lg sm:rounded-xl text-[9px] sm:text-xs font-black border border-zinc-800 flex items-center justify-center gap-1 sm:gap-1.5 hover:border-fuchsia-500/40 transition"><img src="BSCM_Logo.png" class="w-3 sm:w-3.5 h-3 sm:h-3.5 force-white-icon">BSCM</a>`;
+                if (cos.dl1) linksLayout += `<a href="${sanitizeUrl(cos.dl1)}" target="_blank" rel="noopener noreferrer" class="bg-zinc-900 px-2 sm:px-4 py-1 sm:py-2 text-center rounded-lg sm:rounded-xl text-[9px] sm:text-xs font-black border border-zinc-800 flex items-center justify-center gap-1 sm:gap-1.5 hover:border-fuchsia-500/40 transition"><img src="Discord_Logo.png" class="w-3 sm:w-3.5 h-3 sm:h-3.5 force-white-icon">Discord</a>`;
+                if (cos.dl2) linksLayout += `<a href="${sanitizeUrl(cos.dl2)}" target="_blank" rel="noopener noreferrer" class="bg-zinc-900 px-2 sm:px-4 py-1 sm:py-2 text-center rounded-lg sm:rounded-xl text-[9px] sm:text-xs font-black border border-zinc-800 flex items-center justify-center gap-1 sm:gap-1.5 hover:border-fuchsia-500/40 transition"><img src="BSCM_Logo.png" class="w-3 sm:w-3.5 h-3 sm:h-3.5 force-white-icon">BSCM</a>`;
             } else {
                 linksLayout += `<span class="text-[9px] sm:text-[10px] font-extrabold text-zinc-500 text-center block px-1.5 py-1.5 bg-zinc-950 border border-zinc-900 rounded-lg sm:rounded-xl">${translations[lang].noDownloadsAvailable}</span>`;
             }
@@ -473,7 +477,7 @@ function normalizeText(str) {
             tr.innerHTML = `
                 <td class="p-2 sm:p-4 text-center align-middle">
                     <div class="w-20 h-20 sm:w-36 sm:h-36 border border-fuchsia-950/80 rounded-xl overflow-hidden bg-zinc-950 p-1 shrink-0 mx-auto">
-                        <img src="${cos.icon}" class="w-full h-full object-cover rounded-lg bg-zinc-900" onerror="this.src='BoxSprite_MerchSkin2.png'">
+                        <img src="${sanitizeUrl(cos.icon) || 'BoxSprite_MerchSkin2.png'}" class="w-full h-full object-cover rounded-lg bg-zinc-900" onerror="this.src='BoxSprite_MerchSkin2.png'">
                     </div>
                 </td>
                 <td class="p-2 sm:p-4 min-w-[200px] sm:min-w-[320px] flex-1 align-middle">
@@ -481,17 +485,17 @@ function normalizeText(str) {
                         <li class="flex flex-col sm:flex-row sm:items-baseline">
                             <span class="text-zinc-500 font-bold uppercase text-[10px] sm:text-xs block sm:inline-block w-full sm:w-28 shrink-0 mb-0.5 sm:mb-0">${translations[lang].listName}:</span> 
                             <div class="inline-block flex-1">
-                                <span class="text-white font-black tracking-wide text-base sm:text-xl">${cos.name}</span>
+                                <span class="text-white font-black tracking-wide text-base sm:text-xl">${escapeHTML(cos.name)}</span>
                                 ${exclusiveBadge}
                             </div>
                         </li>
                         <li class="flex flex-col sm:flex-row sm:items-baseline">
                             <span class="text-zinc-500 font-bold uppercase text-[10px] sm:text-xs block sm:inline-block w-full sm:w-28 shrink-0 mb-0.5 sm:mb-0">${translations[lang].listArtist}:</span> 
-                            <span class="text-zinc-200 font-bold inline-block">${cos.artist}</span>
+                            <span class="text-zinc-200 font-bold inline-block">${escapeHTML(cos.artist)}</span>
                         </li>
                         <li class="flex flex-col sm:flex-row sm:items-baseline">
                             <span class="text-zinc-500 font-bold uppercase text-[10px] sm:text-xs block sm:inline-block w-full sm:w-28 shrink-0 mb-0.5 sm:mb-0">${translations[lang].listRelease}:</span> 
-                            <span class="font-sans font-bold text-zinc-400 text-xs sm:text-sm">${formatStringToDMY(cos.date)}</span>
+                            <span class="font-sans font-bold text-zinc-400 text-xs sm:text-sm">${escapeHTML(formatStringToDMY(cos.date))}</span>
                         </li>
                         <li class="flex flex-col sm:flex-row sm:items-baseline">
                             <span class="text-zinc-500 font-bold uppercase text-[10px] sm:text-xs block sm:inline-block w-full sm:w-28 shrink-0 mb-0.5 sm:mb-0">${translations[lang].formGenre}:</span> 

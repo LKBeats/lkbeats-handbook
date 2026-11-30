@@ -1,3 +1,4 @@
+import { escapeHTML, sanitizeUrl } from "./security-utils.js";
 import { ref, set, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { db, uploadFileToCloudflareR2, deleteFileFromCloudflareR2 } from "./services.js";
 import { translations } from "./i18n.js";
@@ -304,16 +305,17 @@ function normalizeText(str) {
         if (!raw) return '';
         return raw.split(' / ').map(g => {
             const trimmed = g.trim();
+            const safeTrimmed = escapeHTML(trimmed);
             const matched = genreList.find(item => item.label.toLowerCase() === trimmed.toLowerCase());
             const color = matched ? matched.color : '#f97316';
             const assetSrc = staticVisualAssets.genre[trimmed] || (matched ? matched.file : 'Pop.png');
             
-            const graphicElement = `<span class="dynamic-color-mask w-3.5 h-3.5 shrink-0" style="color: ${color}; -webkit-mask-image: url('${assetSrc}'); mask-image: url('${assetSrc}');"></span>`;
+            const graphicElement = `<span class="dynamic-color-mask w-3.5 h-3.5 shrink-0" style="color: ${color}; -webkit-mask-image: url('${sanitizeUrl(assetSrc)}'); mask-image: url('${sanitizeUrl(assetSrc)}');"></span>`;
 
             return `
                 <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10px] font-black" style="color:${color}; border-color:${color}40; background:${color}10">
                     ${graphicElement}
-                    <span class="inline truncate">${trimmed}</span>
+                    <span class="inline truncate">${safeTrimmed}</span>
                 </div>
             `;
         }).join(' ');
@@ -564,15 +566,15 @@ function normalizeText(str) {
                 if (currentChartZip) {
                     linksLayout += `<button class="btn-direct-download-trigger bg-gradient-to-r from-emerald-500 to-teal-500 text-black px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-black uppercase flex items-center justify-center gap-1 shadow"><i class="fa-solid fa-circle-down"></i>${translations[lang].downloadDirectBtn}</button>`;
                 }
-                if (currentDl1) linksLayout += `<a href="${currentDl1}" target="_blank" class="bg-zinc-900 px-1.5 sm:px-2 py-0.5 sm:py-1 text-center rounded-lg text-[9px] sm:text-[10px] font-extrabold border border-zinc-800 flex items-center justify-center gap-1 hover:border-orange-500/40 transition"><img src="Discord_Logo.png" class="w-2.5 sm:w-3 h-2.5 sm:h-3 force-white-icon">Discord</a>`;
-                if (currentDl2) linksLayout += `<a href="${currentDl2}" target="_blank" class="bg-zinc-900 px-1.5 sm:px-2 py-0.5 sm:py-1 text-center rounded-lg text-[9px] sm:text-[10px] font-extrabold border border-zinc-800 flex items-center justify-center gap-1 hover:border-orange-500/40 transition"><img src="BSCM_Logo.png" class="w-2.5 sm:w-3 h-2.5 sm:h-3 force-white-icon">BSCM</a>`;
-                if (currentDl3) linksLayout += `<a href="${currentDl3}" target="_blank" class="bg-zinc-900 px-1.5 sm:px-2 py-0.5 sm:py-1 text-center rounded-lg text-[9px] sm:text-[10px] font-extrabold border border-zinc-800 flex items-center justify-center gap-1 hover:border-orange-500/40 transition"><img src="beatcharts_Logo.png" class="w-2.5 sm:w-3 h-2.5 sm:h-3 force-white-icon">beatcharts</a>`;
+                if (currentDl1) linksLayout += `<a href="${sanitizeUrl(currentDl1)}" target="_blank" rel="noopener noreferrer" class="bg-zinc-900 px-1.5 sm:px-2 py-0.5 sm:py-1 text-center rounded-lg text-[9px] sm:text-[10px] font-extrabold border border-zinc-800 flex items-center justify-center gap-1 hover:border-orange-500/40 transition"><img src="Discord_Logo.png" class="w-2.5 sm:w-3 h-2.5 sm:h-3 force-white-icon">Discord</a>`;
+                if (currentDl2) linksLayout += `<a href="${sanitizeUrl(currentDl2)}" target="_blank" rel="noopener noreferrer" class="bg-zinc-900 px-1.5 sm:px-2 py-0.5 sm:py-1 text-center rounded-lg text-[9px] sm:text-[10px] font-extrabold border border-zinc-800 flex items-center justify-center gap-1 hover:border-orange-500/40 transition"><img src="BSCM_Logo.png" class="w-2.5 sm:w-3 h-2.5 sm:h-3 force-white-icon">BSCM</a>`;
+                if (currentDl3) linksLayout += `<a href="${sanitizeUrl(currentDl3)}" target="_blank" rel="noopener noreferrer" class="bg-zinc-900 px-1.5 sm:px-2 py-0.5 sm:py-1 text-center rounded-lg text-[9px] sm:text-[10px] font-extrabold border border-zinc-800 flex items-center justify-center gap-1 hover:border-orange-500/40 transition"><img src="beatcharts_Logo.png" class="w-2.5 sm:w-3 h-2.5 sm:h-3 force-white-icon">beatcharts</a>`;
             } else {
                 linksLayout += `<span class="text-[9px] sm:text-[10px] font-extrabold text-zinc-500 text-center block px-1.5 py-1 bg-zinc-950 border border-zinc-900 rounded-lg">${translations[lang].noDownloadsAvailable}</span>`;
             }
             linksLayout += `</div>`;
 
-            let pMarkup = renderVideoPlayerMarkup(currentVideoUrl, false);
+            let pMarkup = renderVideoPlayerMarkup(sanitizeUrl(currentVideoUrl), false);
 
             let badgesMarkup = '';
 
@@ -587,9 +589,9 @@ function normalizeText(str) {
             if (lvl.isCollab) {
                 let collabSubContent = '';
                 if (lvl.collabLogo) {
-                    collabSubContent = `<img src="${lvl.collabLogo}" class="h-7 w-auto object-contain max-w-[120px] rounded">`;
+                    collabSubContent = `<img src="${sanitizeUrl(lvl.collabLogo)}" class="h-7 w-auto object-contain max-w-[120px] rounded">`;
                 } else if (lvl.collabAuthor) {
-                    collabSubContent = `<span class="text-zinc-200 font-bold">${lvl.collabAuthor}</span>`;
+                    collabSubContent = `<span class="text-zinc-200 font-bold">${escapeHTML(lvl.collabAuthor)}</span>`;
                 }
 
                 badgesMarkup += `
@@ -629,7 +631,7 @@ function normalizeText(str) {
                         <div class="relative w-20 h-20 sm:w-36 sm:h-36 mx-auto flex items-center justify-center shrink-0">
                             <canvas class="absolute -inset-5 w-[calc(100%+2.5rem)] h-[calc(100%+2.5rem)] pointer-events-none z-0"></canvas>
                             <div class="target-art-outer-container art-beatstar-transform ${isDual ? 'cursor-pointer hover:scale-105' : ''} ${artShapeClass} w-full h-full relative z-10 overflow-hidden rounded-xl ${artBoxBorderClass} shadow-lg shrink-0">
-                                <img src="${lvl.art}" class="target-lvl-art-img w-full h-full object-cover bg-zinc-900 transition-colors" onerror="this.src='free_song_Image.png'">
+                                <img src="${sanitizeUrl(lvl.art) || 'free_song_Image.png'}" class="target-lvl-art-img w-full h-full object-cover bg-zinc-900 transition-colors" onerror="this.src='free_song_Image.png'">
                                 ${artOverlayBadgeDesktop}
                             </div>
 
@@ -649,8 +651,8 @@ function normalizeText(str) {
                         <li class="flex flex-col sm:flex-row sm:items-baseline">
                             <span class="text-zinc-500 font-bold uppercase text-[10px] sm:text-xs block sm:inline-block w-full sm:w-28 shrink-0 mb-0.5 sm:mb-0">${translations[lang].formSong} / ${translations[lang].formArtist}:</span> 
                             <div class="inline-block flex-1">
-                                <span class="text-white font-black tracking-wide text-base sm:text-lg">${lvl.song}</span> 
-                                <span class="text-zinc-400 text-xs sm:text-sm font-medium"> - ${lvl.artist}</span>
+                                <span class="text-white font-black tracking-wide text-base sm:text-lg">${escapeHTML(lvl.song)}</span> 
+                                <span class="text-zinc-400 text-xs sm:text-sm font-medium"> - ${escapeHTML(lvl.artist)}</span>
                                 ${badgesMarkup}
                             </div>
                         </li>
@@ -675,18 +677,18 @@ function normalizeText(str) {
                             <div class="extra-info-box hidden space-y-1.5 mt-2 bg-black/40 p-2.5 rounded-xl border border-fuchsia-950/40">
                                 <div class="flex items-center gap-2">
                                     <span class="text-zinc-500 font-bold uppercase text-[10px] sm:text-xs w-20 shrink-0">${translations[lang].listNotes}:</span> 
-                                    <span class="text-zinc-200 font-extrabold text-xs sm:text-sm">${currentNotesVal || translations[lang].textComingSoon}</span>
+                                    <span class="text-zinc-200 font-extrabold text-xs sm:text-sm">${escapeHTML(currentNotesVal) || translations[lang].textComingSoon}</span>
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <span class="text-zinc-500 font-bold uppercase text-[10px] sm:text-xs w-20 shrink-0">${translations[lang].listDuration}:</span> 
-                                    <span class="text-zinc-200 font-extrabold text-xs sm:text-sm">${currentDurationVal || translations[lang].textComingSoon}</span>
+                                    <span class="text-zinc-200 font-extrabold text-xs sm:text-sm">${escapeHTML(currentDurationVal) || translations[lang].textComingSoon}</span>
                                 </div>
                             </div>
                         </li>
 
                         <li class="flex flex-col sm:flex-row sm:items-baseline">
                             <span class="text-zinc-500 font-bold uppercase text-[10px] sm:text-xs block sm:inline-block w-full sm:w-28 shrink-0 mb-0.5 sm:mb-0">${translations[lang].formRelease}:</span> 
-                            <span class="font-sans font-bold text-zinc-400 text-xs sm:text-sm">${formatStringToDMY(currentDateVal)}</span>
+                            <span class="font-sans font-bold text-zinc-400 text-xs sm:text-sm">${escapeHTML(formatStringToDMY(currentDateVal))}</span>
                         </li>
                     </ul>
                 </td>

@@ -1,3 +1,4 @@
+import { escapeHTML, sanitizeUrl } from "./security-utils.js";
 import { ref, set, onValue, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { translations } from "./i18n.js";
 import { 
@@ -116,18 +117,19 @@ function renderNotifGenresBadgesHtml(rawGenre) {
     
     return rawGenre.split(' / ').map(g => {
         const trimmed = g.trim();
+        const safeTrimmed = escapeHTML(trimmed);
         const matched = genreList.find(item => item.label.toLowerCase() === trimmed.toLowerCase());
         const color = matched ? matched.color : '#f97316';
         const assetSrc = staticVisualAssets.genre[trimmed] || (matched ? matched.file : null);
         
         const graphicElement = assetSrc 
-            ? `<span class="dynamic-color-mask w-3.5 h-3.5 sm:w-3.5 sm:h-3.5 shrink-0" style="color: ${color}; -webkit-mask-image: url('${assetSrc}'); mask-image: url('${assetSrc}');"></span>`
+            ? `<span class="dynamic-color-mask w-3.5 h-3.5 sm:w-3.5 sm:h-3.5 shrink-0" style="color: ${color}; -webkit-mask-image: url('${sanitizeUrl(assetSrc)}'); mask-image: url('${sanitizeUrl(assetSrc)}');"></span>`
             : `<span class="w-2.5 h-2.5 sm:w-2.5 sm:h-2.5 rounded-full inline-block shrink-0" style="background-color: ${color}"></span>`;
 
         return `
-            <div class="inline-flex items-center justify-center gap-1.5 p-1 sm:px-2.5 sm:py-1 rounded border text-[10px] sm:text-[11px] font-black uppercase tracking-wider" style="color:${color}; border-color:${color}50; background:${color}15" title="${trimmed}">
+            <div class="inline-flex items-center justify-center gap-1.5 p-1 sm:px-2.5 sm:py-1 rounded border text-[10px] sm:text-[11px] font-black uppercase tracking-wider" style="color:${color}; border-color:${color}50; background:${color}15" title="${safeTrimmed}">
                 ${graphicElement}
-                <span class="hidden sm:inline">${trimmed}</span>
+                <span class="hidden sm:inline">${safeTrimmed}</span>
             </div>
         `;
     }).join(' ');
@@ -340,11 +342,11 @@ function updateBannerContent(activeNotif, meta, banner, content) {
         content.innerHTML = `
             <div class="flex flex-row items-center justify-between gap-2 sm:gap-4 w-full pr-6 sm:pr-8">
                 <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
-                    <img src="${activeNotif.artOrIcon}" class="w-14 h-14 sm:w-20 sm:h-20 rounded-xl object-cover border border-white shadow-lg shrink-0">
+                    <img src="${sanitizeUrl(activeNotif.artOrIcon)}" class="w-14 h-14 sm:w-20 sm:h-20 rounded-xl object-cover border border-white shadow-lg shrink-0">
                     <div class="min-w-0 flex-1">
                         <span class="text-[10px] sm:text-xs font-black uppercase tracking-widest text-orange-400 block mb-0.5">${notifTitle}</span>
-                        <h3 class="text-xs sm:text-base font-black text-white leading-snug tracking-wide whitespace-normal break-words">${activeNotif.song}</h3>
-                        <p class="text-[11px] sm:text-sm text-zinc-400 font-bold whitespace-normal break-words">${activeNotif.artist}</p>
+                        <h3 class="text-xs sm:text-base font-black text-white leading-snug tracking-wide whitespace-normal break-words">${escapeHTML(activeNotif.song)}</h3>
+                        <p class="text-[11px] sm:text-sm text-zinc-400 font-bold whitespace-normal break-words">${escapeHTML(activeNotif.artist)}</p>
                     </div>
                 </div>
 
@@ -368,17 +370,17 @@ function updateBannerContent(activeNotif, meta, banner, content) {
         content.innerHTML = `
             <div class="flex flex-row items-center justify-between gap-2 sm:gap-4 w-full pr-6 sm:pr-8">
                 <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
-                    <img src="${activeNotif.artOrIcon}" class="w-14 h-14 sm:w-20 sm:h-20 rounded-xl object-cover border border-white shadow-lg shrink-0">
+                    <img src="${sanitizeUrl(activeNotif.artOrIcon)}" class="w-14 h-14 sm:w-20 sm:h-20 rounded-xl object-cover border border-white shadow-lg shrink-0">
                     <div class="min-w-0 flex-1">
                         <span class="text-[10px] sm:text-xs font-black uppercase tracking-widest text-fuchsia-400 block mb-0.5">${notifTitle}</span>
-                        <h3 class="text-xs sm:text-base font-black text-white leading-snug tracking-wide whitespace-normal break-words">${activeNotif.skinName}</h3>
-                        <p class="text-[11px] sm:text-sm text-zinc-400 font-bold whitespace-normal break-words">${activeNotif.artist}</p>
+                        <h3 class="text-xs sm:text-base font-black text-white leading-snug tracking-wide whitespace-normal break-words">${escapeHTML(activeNotif.skinName)}</h3>
+                        <p class="text-[11px] sm:text-sm text-zinc-400 font-bold whitespace-normal break-words">${escapeHTML(activeNotif.artist)}</p>
                     </div>
                 </div>
 
                 <div class="flex flex-col items-end gap-1 sm:gap-2 shrink-0 -mr-2 sm:-mr-4">
                     <div class="flex items-center justify-end">
-                        <img src="${platformLogo}" alt="${activeNotif.platform}" class="h-7 sm:h-14 object-contain">
+                        <img src="${platformLogo}" alt="${escapeHTML(activeNotif.platform)}" class="h-7 sm:h-14 object-contain">
                     </div>
                     ${manualNavMarkup}
                 </div>
