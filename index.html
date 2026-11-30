@@ -150,28 +150,14 @@ More content coming soon">
 
             <form id="boogie-auth-form" class="w-full space-y-4 text-left" autocomplete="off" novalidate>
                 <div>
-                    <label class="block text-[11px] font-black text-zinc-400 uppercase tracking-wider mb-1" data-i18n="labelCred1">Credencial 1</label>
-                    <div class="relative flex items-center">
-                        <input type="password" id="boogieCred1" autocomplete="off" class="w-full bg-[#05020a] border border-fuchsia-950 p-2.5 pr-10 rounded-xl text-zinc-100 text-xs focus:outline-none focus:border-fuchsia-500">
-                        <button type="button" onclick="toggleBoogiePassword('boogieCred1', this)" class="absolute right-3 text-zinc-500 hover:text-white p-1">
-                            <i class="fa-solid fa-eye pointer-events-none"></i>
-                        </button>
-                    </div>
+                    <label class="block text-[11px] font-black text-zinc-400 uppercase tracking-wider mb-1">Correo electrónico</label>
+                    <input type="email" id="boogieCredEmail" required autocomplete="username" class="w-full bg-[#05020a] border border-fuchsia-950 p-2.5 rounded-xl text-zinc-100 text-xs focus:outline-none focus:border-fuchsia-500">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-black text-zinc-400 uppercase tracking-wider mb-1" data-i18n="labelCred2">Credencial 2</label>
+                    <label class="block text-[11px] font-black text-zinc-400 uppercase tracking-wider mb-1">Contraseña</label>
                     <div class="relative flex items-center">
-                        <input type="password" id="boogieCred2" autocomplete="off" class="w-full bg-[#05020a] border border-fuchsia-950 p-2.5 pr-10 rounded-xl text-zinc-100 text-xs focus:outline-none focus:border-fuchsia-500">
-                        <button type="button" onclick="toggleBoogiePassword('boogieCred2', this)" class="absolute right-3 text-zinc-500 hover:text-white p-1">
-                            <i class="fa-solid fa-eye pointer-events-none"></i>
-                        </button>
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-[11px] font-black text-zinc-400 uppercase tracking-wider mb-1" data-i18n="labelCred3">Credencial 3</label>
-                    <div class="relative flex items-center">
-                        <input type="password" id="boogieCred3" autocomplete="off" class="w-full bg-[#05020a] border border-fuchsia-950 p-2.5 pr-10 rounded-xl text-zinc-100 text-xs focus:outline-none focus:border-fuchsia-500">
-                        <button type="button" onclick="toggleBoogiePassword('boogieCred3', this)" class="absolute right-3 text-zinc-500 hover:text-white p-1">
+                        <input type="password" id="boogieCredPass" required autocomplete="current-password" class="w-full bg-[#05020a] border border-fuchsia-950 p-2.5 pr-10 rounded-xl text-zinc-100 text-xs focus:outline-none focus:border-fuchsia-500">
+                        <button type="button" onclick="toggleBoogiePassword('boogieCredPass', this)" class="absolute right-3 text-zinc-500 hover:text-white p-1">
                             <i class="fa-solid fa-eye pointer-events-none"></i>
                         </button>
                     </div>
