@@ -7,23 +7,17 @@ import {
     onAuthStateChanged 
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
-// ==================== CONFIGURACIÓN DE CLOUDFLARE R2 ====================
+// ==================== CONFIGURACIÓN DE CLOUDFLARE R2 (VÍA WORKER SEGURO) ====================
 export const R2_PUBLIC_DOMAIN = "https://pub-4fdb8147f49d431e8ee7060936e6e3ee.r2.dev";
-export const R2_BUCKET_NAME = "lkbeats-media";
-export const R2_ENDPOINT = "https://a9904a6a17cc7246ea1e407774e25aeb.r2.cloudflarestorage.com";
+const R2_PROXY_WORKER_URL = "https://lkbeats-r2-proxy.mrmonsoon500-a99.workers.dev";
 
-export const s3 = new AWS.S3({
-    endpoint: R2_ENDPOINT,
-    accessKeyId: "41f4c4233d58713c80ce7a5af929c0b4",
-    secretAccessKey: "1844d769d83b70306c08a08b8d31d28589c496ed7cc0f308da2414c2804adaeb",
-    signatureVersion: 'v4',
-    region: 'auto',
-    s3ForcePathStyle: true,
-    httpOptions: {
-        timeout: 300000,        // 5 minutos de tiempo de espera total
-        connectTimeout: 300000  // 5 minutos para establecer conexión
+async function getAdminAuthToken() {
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+        throw new Error("Debes iniciar sesión como administrador para realizar esta acción.");
     }
-});
+    return await currentUser.getIdToken(true);
+}
 
 export async function uploadFileToCloudflareR2(fileObject, subfolderName) {
     if (!fileObject) return "";
@@ -36,22 +30,25 @@ export async function uploadFileToCloudflareR2(fileObject, subfolderName) {
     const targetPath = cleanSubfolder ? `lkbeats/${cleanSubfolder}` : `lkbeats`;
     const fileKey = `${targetPath}/${cleanFileName}_${Date.now()}.${extension}`;
 
-    const params = {
-        Bucket: R2_BUCKET_NAME,
-        Key: fileKey,
-        Body: fileObject,
-        ContentType: fileObject.type || "application/octet-stream",
-        ContentDisposition: `attachment; filename="${fileObject.name}"`,
-        CacheControl: "public, max-age=31536000, immutable"
-    };
-
-    const uploadOptions = {
-        partSize: 5 * 1024 * 1024, // Fragmentos de 5 MB
-        queueSize: 1              // Enviar 1 fragmento a la vez para máxima estabilidad
-    };
-
     try {
-        await s3.upload(params, uploadOptions).promise();
+        const token = await getAdminAuthToken();
+
+        const response = await fetch(R2_PROXY_WORKER_URL, {
+            method: "POST",
+            headers: {
+                "Authorization": `Bearer ${token}`,
+                "X-File-Key": encodeURIComponent(fileKey),
+                "X-Original-Filename": encodeURIComponent(fileObject.name),
+                "X-Content-Type": fileObject.type || "application/octet-stream"
+            },
+            body: fileObject
+        });
+
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.error || `Error HTTP ${response.status}`);
+        }
+
         return `${R2_PUBLIC_DOMAIN}/${fileKey}`;
     } catch (e) {
         console.error("Error al subir archivo a Cloudflare R2:", e);
@@ -68,13 +65,25 @@ export async function deleteFileFromCloudflareR2(fileUrlOrKey) {
         fileKey = fileUrlOrKey.replace(`${R2_PUBLIC_DOMAIN}/`, '');
     }
 
-    const params = {
-        Bucket: R2_BUCKET_NAME,
-        Key: fileKey
-    };
+    // No intentar borrar assets estáticos locales que no están en R2
+    if (!fileKey.startsWith("lkbeats/")) return true;
 
     try {
-        await s3.deleteObject(params).promise();
+        const token = await getAdminAuthToken();
+
+        const response = await fetch(R2_PROXY_WORKER_URL, {
+            method: "DELETE",
+            headers: {
+                "Authorization": `Bearer ${token}`,
+                "X-File-Key": encodeURIComponent(fileKey)
+            }
+        });
+
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.error || `Error HTTP ${response.status}`);
+        }
+
         console.log("Archivo eliminado con éxito de R2:", fileKey);
         return true;
     } catch (e) {
