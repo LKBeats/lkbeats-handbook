@@ -510,7 +510,7 @@
 
 /* Ajuste de escala para dispositivos móviles en orientación horizontal (Landscape) */
 @media screen and (max-height: 500px) and (orientation: landscape) {
-    html {
+    html:not(.fullscreen-active) {
         zoom: 0.6;
     }
 
@@ -601,4 +601,37 @@
         width: 100% !important;
         flex-shrink: 0 !important;
     }
+}
+
+/* Contenedor y video en pantalla completa respetando orientación y ancho real de la barra */
+.custom-native-video-wrapper:fullscreen,
+.custom-native-video-wrapper:-webkit-full-screen,
+.custom-native-video-wrapper.is-fullscreen-preview {
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background-color: #000000 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    zoom: 1 !important;
+}
+
+.custom-native-video-wrapper:fullscreen video,
+.custom-native-video-wrapper:-webkit-full-screen video,
+.custom-native-video-wrapper.is-fullscreen-preview video,
+video:fullscreen,
+video:-webkit-full-screen {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+    background-color: #000000 !important;
+    zoom: 1 !important;
 }
